@@ -2,7 +2,7 @@
  "version": "2.0.10",
  "page": {
   "file": "page-2.0.10.html",
-  "sha256": "d8d427ce93357885b58d3cadc3224fabaaf9212da0608629f95e6128cb212faa",
+  "sha256": "57b367074acc365aae917737248728e919494c163f1e07c9a741356a42988ade",
   "gz": "page-2.0.10.html.gz"
  },
  "wasm": {
