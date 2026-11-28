@@ -1,16 +1,6 @@
-# Update [2026-11-28] (Community Fork)
-- Restored Aim Line (toggle with F7 or in options).
-- Restored Highlight Dead Ends in Red (toggle with F8 or in options).
-- Merged newest updates through v2.0.10 (Spytab Mode, Extrapolation, WebGL optimizations, US East fix).
-
 # Update [2026-11-27]
 - Fixed US East servers in the server list.
 - Extrapolation improvements and fixes.
-
-# Update [2026-11-28] (Community Fork)
-- Restored Aim Line (toggle with F7 or in options).
-- Restored Highlight Dead Ends in Red (toggle with F8 or in options).
-- Merged newest updates through v2.0.10 (Spytab Mode, Extrapolation, WebGL optimizations, US East fix).
 
 # Update [2026-11-27]
 - Added Spytab Mode to the Game tab.
