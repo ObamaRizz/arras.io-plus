@@ -1,23 +1,23 @@
 // ==UserScript==
-// @name         arras.io+ loader
-// @namespace    https://github.com/vvaahhee/arras.io-plus
-// @version      2.0.2
-// @description  Loads arras.io+ at arras.io/+
-// @author       vahe
-// @icon         https://raw.githubusercontent.com/vvaahhee/arras.io-plus/main/icon.png
+// @name         arras.io+ (Aim Line & Red Dead Ends Restored)
+// @namespace    https://github.com/ObamaRizz/arras.io-plus
+// @version      2.0.11
+// @description  Loads arras.io+ at arras.io/+ with native Aim Line and Red Dead Ends highlight
+// @author       vahe, ObamaRizz
+// @icon         https://raw.githubusercontent.com/ObamaRizz/arras.io-plus/main/icon.png
 // @match        https://arras.io/+*
 // @run-at       document-start
 // @inject-into  page
 // @noframes
 // @grant        GM_xmlhttpRequest
 // @connect      raw.githubusercontent.com
-// @downloadURL  none
-// @updateURL    none
+// @downloadURL  https://raw.githubusercontent.com/ObamaRizz/arras.io-plus/main/arras.io-plus.user.js
+// @updateURL    https://raw.githubusercontent.com/ObamaRizz/arras.io-plus/main/arras.io-plus.user.js
 // ==/UserScript==
 
 (() => {
   'use strict';
-  const DIST = 'https://raw.githubusercontent.com/vvaahhee/arras.io-plus/main/dist/';
+  const DIST = 'https://raw.githubusercontent.com/ObamaRizz/arras.io-plus/main/dist/';
 
   const LOCK = [
     "default-src 'none'",
@@ -29,7 +29,7 @@
     'img-src data: blob:',
     'media-src blob:',
     'connect-src https://arras.io:* wss://arras.io:* https://*.arras.io:* wss://*.arras.io:* https://*.uvwx.xyz:* ' +
-      'wss://*.uvwx.xyz:* https://raw.githubusercontent.com/vvaahhee/arras.io-plus/main/CHANGELOG.md blob: data:',
+      'wss://*.uvwx.xyz:* https://raw.githubusercontent.com/* blob: data:',
     'frame-src https://challenges.cloudflare.com',
     "base-uri 'none'",
     "form-action 'none'",
@@ -73,11 +73,12 @@
   };
 
   const newer = (a, b) => {
-    const x = a.split('.'), y = b.split('.');
+    if (a === b) return false;
+    const x = a.split('-')[0].split('.'), y = b.split('-')[0].split('.');
     for (let i = 0; i < Math.max(x.length, y.length); i++) {
       if ((x[i] | 0) !== (y[i] | 0)) return (x[i] | 0) > (y[i] | 0);
     }
-    return false;
+    return true;
   };
 
   const update = async (running) => {
@@ -101,13 +102,14 @@
   };
 
   const first = async () => {
-    document.body.textContent = 'Downloading arras.io+...';
+    document.body.textContent = 'Downloading arras.io+ (Aim Line & Dead Ends Restored)...';
     try {
       const release = await download(await latest());
       await save(release).catch(() => {});
       start(release);
-    } catch {
-      setTimeout(first, 5000);
+    } catch (err) {
+      document.body.innerHTML = '<div style="color:#ff6b6b">Could not load release from:<br><code style="font-size:12px">' + DIST + '</code><br><br>Make sure the GitHub repo is published or update DIST.</div>';
+      setTimeout(first, 8000);
     }
   };
 
