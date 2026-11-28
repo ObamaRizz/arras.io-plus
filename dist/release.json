@@ -1,13 +1,13 @@
 {
-  "version": "2.0.11",
+  "version": "2.0.12",
   "page": {
-    "file": "page-2.0.11.html",
-    "sha256": "9275e0d5f1a9b053315806661b19d33cecc677f8519db464bc87d3d92942ebe2",
-    "gz": "page-2.0.11.html.gz"
+    "file": "page-2.0.12.html",
+    "sha256": "7f9064efc813acefbfe47a3bc23c41fb4cd1bafc76f968ccd974cf8a62904336",
+    "gz": "page-2.0.12.html.gz"
   },
   "wasm": {
-    "file": "app-2.0.11.wasm",
-    "sha256": "3cb7aed45acb7506fd2028904dbcdbebd2a295aee79a1b6fd25f5f8153dc5392",
-    "gz": "app-2.0.11.wasm.gz"
+    "file": "app-2.0.12.wasm",
+    "sha256": "4bae7ab0e3b501bb24b03f976538e42a06e4d0808987b38e391de6458a854b90",
+    "gz": "app-2.0.12.wasm.gz"
   }
 }

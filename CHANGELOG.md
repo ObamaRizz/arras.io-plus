@@ -1,3 +1,10 @@
+# Update [2026-11-28] (v2.0.12)
+- Upgraded client base back to latest upstream `v2.0.10` WASM (keeping Spytab Mode, Extrapolation, Notifications HUD, US East fix, Save Clip/Rebuild).
+- Added WebGL2 Desert 2.5D Canyon RTX renderer (`src/desert-rtx-gl.js`): world-pinned dunes, canyon strata ridges, oasis pools, cacti, drifting cloud shadows, 2.5D perspective sandstone mesa walls with seamless joints, 3D metallic tanks & cylindrical barrels, and soaring desert birds with shadows.
+- Re-added Red Dead Ends (arena floor + bottom-right minimap, solved from server `"R"` tiles and live walls) and Red Aim Line + Crosshair (`+`).
+- Integrated P-R-2000 WebSocket ChaCha20 hook (`src/protocol-fov.js`): mouse-wheel FOV zoom (`F9` reset), removed-entity retention (`keepRemoved`), and white dashed 16:9 Server FOV bounds box.
+- Added interactive RTX + HUD drawer (`Insert` / top-left button) and hotkeys (`F4`, `F6`, `F7`, `F8`, `F9`).
+
 # Update [2026-11-27]
 - Fixed US East servers in the server list.
 - Extrapolation improvements and fixes.
