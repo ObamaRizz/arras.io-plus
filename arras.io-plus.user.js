@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         arras.io+ (Aim Line & Red Dead Ends Restored)
 // @namespace    https://github.com/ObamaRizz/arras.io-plus
-// @version      2.0.13
+// @version      2.0.14
 // @description  Loads arras.io+ at arras.io/+ with native Aim Line and Red Dead Ends highlight
 // @author       vahe, ObamaRizz
 // @icon         https://raw.githubusercontent.com/ObamaRizz/arras.io-plus/main/icon.png
@@ -44,7 +44,7 @@
     '<body style="margin:0;padding-top:45vh;text-align:center;color:#d8d8d8;font:bold 16px Ubuntu,sans-serif"></body></html>');
 
   const db = (mode, act) => new Promise((resolve, reject) => {
-    const open = indexedDB.open('client', 1);
+    const open = indexedDB.open('client-desert-rtx', 1);
     open.onupgradeneeded = () => open.result.createObjectStore('files');
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {

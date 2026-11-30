@@ -12,7 +12,7 @@ const ROOT = path.resolve(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
 const UPSTREAM = path.join(ROOT, 'upstream');
 
-const VERSION = '2.0.13';
+const VERSION = '2.0.14';
 const UPSTREAM_COMMIT = '52b620138cb21ee56453713b590021d6ef18d60e';
 
 function sha256Hex(buf) {

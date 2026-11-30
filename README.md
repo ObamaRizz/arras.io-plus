@@ -19,9 +19,11 @@ An enhanced fork of [vvaahhee/arras.io-plus](https://github.com/vvaahhee/arras.i
 | `Insert` / `Shift+F4` | Open/Close RTX + HUD Settings Drawer |
 
 ## Install
+> **Important:** Enable **only** this script (disable the original `arras.io+` loader if you have it installed, otherwise both loaders will race and stick on `Connecting...`). This fork uses an isolated `client-desert-rtx` IndexedDB cache.
+
 1. Install [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/).
 2. Install [arras.io-plus.user.js](https://raw.githubusercontent.com/ObamaRizz/arras.io-plus/main/arras.io-plus.user.js).
-3. Open [arras.io/+](https://arras.io/+).
+3. Open [arras.io/+](https://arras.io/+). Click **`Options >`** (or press `Esc` / `Insert`) and open the **`Desert RTX`** tab under `Presets`.
 
 ## Build from Source
 ```bash

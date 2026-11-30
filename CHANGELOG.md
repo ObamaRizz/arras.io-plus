@@ -1,3 +1,8 @@
+# Update [2026-11-29] (v2.0.14)
+- Fixed live server disconnect (`The connection closed due to an error`) caused by `ArrasModSocket.addEventListener('message')` double-incrementing `_realServerIdx` across Script 1's logger + WASM listeners, and serialized async ChaCha20 send/recv chains into strict FIFO order.
+- Isolated userscript IndexedDB storage to `'client-desert-rtx'` so it never overwrites or gets booted by the original author's `'client'` loader.
+- Removed the overlapping top-left `Desert >` green button; `Desert RTX` now sits cleanly below `Presets` inside the native `Options` menu and auto-samples live Dark / Light / Custom theme colors directly from WASM.
+
 # Update [2026-11-29] (v2.0.13)
 - Fixed critical WebGL2 VAO and `ARRAY_BUFFER` state corruption that broke canvas rendering (whole red screen & missing side menu) even when mod toggles were off.
 - Restricted world wall/entity shader tagging strictly to active world draw commands when a world camera is present, protecting native `Options`, `Saves`, `Replays`, and `HUD` side menus.

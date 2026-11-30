@@ -517,13 +517,16 @@
       this._realServerIdx = 0x8000000000000000n;
       this._fakeClientIdx = 0n;
       this._fakeServerIdx = 0x8000000000000000n;
-      this._cQueue = [];
-      this._sQueue = [];
       this._mem1 = null;
       this._proto = null;
-      this._findingKey = false;
+      this._keyStarted = false;
       this._keyFailed = false;
-      this._msgListener = null;
+      this._resolveKey = null;
+      this._keyReady = new Promise((res) => { this._resolveKey = res; });
+      this._cChain = Promise.resolve();
+      this._sChain = Promise.resolve();
+      this._msgListeners = [];
+      this._onmessageFn = null;
 
       // Reset session tracking
       state.entities.clear();
@@ -534,18 +537,52 @@
       state.room = null;
       state.alive = false;
       window.arras.ws = this;
+
+      // Register ONE single native 'message' listener so Script 1 + WASM never double-increment _realServerIdx!
+      super.addEventListener('message', (ev) => {
+        if (!this._handshakeDone) {
+          this._dispatchMessage(ev);
+          return;
+        }
+        const packetIndex = this._realServerIdx++;
+        const buf = ev.data instanceof ArrayBuffer
+          ? ev.data.slice(0)
+          : (ArrayBuffer.isView(ev.data) ? new Uint8Array(ev.data.buffer, ev.data.byteOffset, ev.data.byteLength).slice().buffer : ev.data);
+        this._sChain = this._sChain.then(async () => {
+          await this._keyReady;
+          await this._processServer(buf, packetIndex);
+        });
+      });
+      super.addEventListener('close', () => { this._keyFailed = true; this._resolveKey(); });
+      super.addEventListener('error', () => { this._keyFailed = true; this._resolveKey(); });
     }
+
+    _dispatchMessage(ev) {
+      for (let i = 0; i < this._msgListeners.length; i++) {
+        try { this._msgListeners[i].call(this, ev); } catch (e) { console.error(e); }
+      }
+      if (typeof this._onmessageFn === 'function') {
+        try { this._onmessageFn.call(this, ev); } catch (e) { console.error(e); }
+      }
+    }
+
+    get onmessage() { return this._onmessageFn; }
+    set onmessage(fn) { this._onmessageFn = typeof fn === 'function' ? fn : null; }
 
     async sendClientRaw(rawArr) {
       if (!this._proto) return;
-      const idx = this._fakeClientIdx++;
-      super.send(await this._proto.encrypt(this._proto.encode(rawArr), idx));
+      this._cChain = this._cChain.then(async () => {
+        const idx = this._fakeClientIdx++;
+        super.send(await this._proto.encrypt(this._proto.encode(rawArr), idx));
+      });
     }
     async sendServerRaw(rawArr) {
-      if (!this._proto || !this._msgListener) return;
-      const idx = this._fakeServerIdx++;
-      const data = await this._proto.encrypt(this._proto.encode(rawArr), idx);
-      this._msgListener({ data });
+      if (!this._proto) return;
+      this._sChain = this._sChain.then(async () => {
+        const idx = this._fakeServerIdx++;
+        const data = await this._proto.encrypt(this._proto.encode(rawArr), idx);
+        this._dispatchMessage(new MessageEvent('message', { data }));
+      });
     }
 
     async _recoverKey(firstPacket, packetIndex) {
@@ -606,13 +643,13 @@
         const external = await window.arras.client.emit(arr[0], arr);
         if (external === false) return;
         const fakeIdx = this._fakeClientIdx++;
-        let outData = data;
         if (Array.isArray(external)) {
-          outData = await this._proto.encrypt(this._proto.encode(external), fakeIdx);
+          super.send(await this._proto.encrypt(this._proto.encode(external), fakeIdx));
         } else if (fakeIdx !== packetIndex) {
-          outData = await this._proto.encrypt(dec, fakeIdx);
+          super.send(await this._proto.encrypt(dec, fakeIdx));
+        } else {
+          super.send(data);
         }
-        super.send(outData);
       } catch {
         super.send(data);
       }
@@ -620,7 +657,7 @@
 
     async _processServer(data, packetIndex) {
       if (!this._proto || this._keyFailed) {
-        if (this._msgListener) this._msgListener({ data });
+        this._dispatchMessage(new MessageEvent('message', { data }));
         return;
       }
       try {
@@ -641,13 +678,13 @@
         } else if (fakeIdx !== packetIndex) {
           outData = await this._proto.encrypt(dec, fakeIdx);
         }
-        if (this._msgListener) this._msgListener({ data: outData });
+        this._dispatchMessage(new MessageEvent('message', { data: outData }));
       } catch {
-        if (this._msgListener) this._msgListener({ data });
+        this._dispatchMessage(new MessageEvent('message', { data }));
       }
     }
 
-    async send(data) {
+    send(data) {
       if (!this._handshakeDone) {
         if (this._handshakeStep === 0 && state.wasmMemory) {
           this._mem1 = new Uint8Array(state.wasmMemory.buffer.slice(0));
@@ -657,45 +694,42 @@
         return super.send(data);
       }
       const packetIndex = this._realClientIdx++;
-      const pkt = new Uint8Array(data).slice();
-      if (!this._proto && !this._keyFailed) {
-        this._cQueue.push([pkt.buffer, packetIndex]);
-        if (!this._findingKey) {
-          this._findingKey = true;
-          this._proto = await this._recoverKey(pkt, packetIndex);
-          if (!this._proto) {
+      const pkt = ArrayBuffer.isView(data)
+        ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength).slice()
+        : new Uint8Array(data).slice();
+      this._cChain = this._cChain.then(async () => {
+        if (!this._keyStarted) {
+          this._keyStarted = true;
+          try {
+            this._proto = await this._recoverKey(pkt, packetIndex);
+            if (!this._proto) this._keyFailed = true;
+          } catch {
             this._keyFailed = true;
-            for (const [d] of this._cQueue) super.send(d);
-            for (const [d] of this._sQueue) if (this._msgListener) this._msgListener({ data: d });
-          } else {
-            for (const [d, idx] of this._cQueue) await this._processClient(d, idx);
-            for (const [d, idx] of this._sQueue) await this._processServer(d, idx);
           }
-          this._cQueue.length = 0;
-          this._sQueue.length = 0;
           this._mem1 = null;
+          this._resolveKey();
         }
-        return;
-      }
-      return this._processClient(pkt.buffer, packetIndex);
+        await this._processClient(pkt.buffer, packetIndex);
+      });
     }
 
     addEventListener(type, listener, options) {
       if (type === 'message') {
-        this._msgListener = listener;
-        const wrapped = (ev) => {
-          if (!this._handshakeDone) return listener(ev);
-          const packetIndex = this._realServerIdx++;
-          const buf = ev.data instanceof ArrayBuffer ? ev.data.slice(0) : ev.data;
-          if (!this._proto && !this._keyFailed) {
-            this._sQueue.push([buf, packetIndex]);
-          } else {
-            this._processServer(buf, packetIndex);
-          }
-        };
-        return super.addEventListener(type, wrapped, options);
+        if (typeof listener === 'function' && !this._msgListeners.includes(listener)) {
+          this._msgListeners.push(listener);
+        }
+        return;
       }
       return super.addEventListener(type, listener, options);
+    }
+
+    removeEventListener(type, listener, options) {
+      if (type === 'message') {
+        const idx = this._msgListeners.indexOf(listener);
+        if (idx !== -1) this._msgListeners.splice(idx, 1);
+        return;
+      }
+      return super.removeEventListener(type, listener, options);
     }
   }
 

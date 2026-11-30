@@ -755,11 +755,13 @@ void main() {
     MOD.cam = cam;
     MOD.roomPx = roomClear;
 
-    // Detect WASM Native Side Tabs ("Options >", "Saves >") and open Options Side Menu geometry!
+    // Detect WASM Open Options Side Menu & sample exact active Theme colors (Light / Dark / Custom!)
+    const tabGroups = new Map();
     const greenTabs = [];
-    const optTabs = [];
     let optPanel = null;
+    let optPanelRgb = null;
     let optClose = null;
+    let optCloseRgb = null;
     let minimapRect = null;
 
     for (const [rs, re] of activeRanges) {
@@ -772,25 +774,81 @@ void main() {
         const x0 = f32[fi], y0 = f32[fi + 1], x1 = f32[fi + 2], y1 = f32[fi + 3];
         const rw = x1 - x0, rh = y1 - y0;
 
-        // Top-left green arrow tabs: x0 <= 2, visible x1 > 15, green (#8abc3f)
-        if (k === 3 && (flags & 1) !== 0 && x0 <= 2 && x1 >= 25 && x1 <= 240 && y0 >= 0 && y1 < H * 0.45 && rh >= 12 && rh <= 48 && gC > rC + 25 && gC > bC + 40) {
+        // Top-left green arrow tabs (full or collapsed arrows): x0 <= 2
+        if (k === 3 && (flags & 1) !== 0 && x0 <= 2 && x1 >= 8 && x1 <= 240 && y0 >= 0 && y1 < H * 0.45 && rh >= 12 && rh <= 48 && gC > rC + 25 && gC > bC + 40) {
           greenTabs.push({ x0, y0, x1, y1, rw, rh });
         }
-        // Open Options left column tabs: neutral grey (~147 or 163), x0 ~ 10..40, w ~ 60..180, h ~ 20..50
-        if (k === 3 && (flags & 1) !== 0 && x0 >= 4 && x0 <= 45 && x1 >= 65 && x1 <= 220 && rh >= 20 && rh <= 52 && Math.abs(rC - gC) <= 8 && rC >= 125 && rC <= 185) {
-          optTabs.push({ x0, y0, x1, y1, rw, rh, active: rC > 154 });
+        // Theme-agnostic Options left column tab candidates: stacked left-side rects (2..70, w=50..220, h=18..56)
+        if (k === 3 && (flags & 1) !== 0 && x0 >= 2 && x0 <= 70 && rw >= 50 && rw <= 220 && rh >= 18 && rh <= 56 && y0 >= 2 && y1 <= H * 0.92) {
+          const gKey = `${Math.round(x0 / 4) * 4}_${Math.round(x1 / 4) * 4}`;
+          let grp = tabGroups.get(gKey);
+          if (!grp) { grp = []; tabGroups.set(gKey, grp); }
+          grp.push({ x0, y0, x1, y1, rw, rh, rgb: [rC, gC, bC], key: `${rC},${gC},${bC}` });
         }
-        // Open Options main backdrop (k === 4 filled panel starting top-left)
-        if (k === 4 && (flags & 1) !== 0 && x0 >= 4 && x0 <= 45 && y0 >= 4 && y0 <= 45 && rw >= 240 && rw <= W * 0.65 && rh >= H * 0.35 && Math.abs(rC - gC) <= 10) {
+        // Open Options main backdrop (k === 4 filled panel on left, any theme color)
+        if (k === 4 && (flags & 1) !== 0 && x0 >= 2 && x0 <= 70 && y0 >= 2 && y0 <= 60 && rw >= 220 && rw <= W * 0.70 && rh >= H * 0.30) {
           if (!optPanel || rw * rh > (optPanel.x1 - optPanel.x0) * (optPanel.y1 - optPanel.y0)) {
             optPanel = { x0, y0, x1, y1 };
+            optPanelRgb = [rC, gC, bC];
           }
         }
         // Red [X] close button inside Options
-        if (k === 3 && (flags & 1) !== 0 && rC > 190 && gC < 95 && bC < 95 && rw >= 14 && rw <= 36 && Math.abs(rw - rh) < 4 && y0 < H * 0.2 && x1 < W * 0.7) {
+        if (k === 3 && (flags & 1) !== 0 && rC > 170 && gC < 105 && bC < 105 && rw >= 14 && rw <= 40 && Math.abs(rw - rh) < 4 && y0 < H * 0.22 && x1 < W * 0.72) {
           optClose = { x0, y0, x1, y1, cx: 0.5 * (x0 + x1), cy: 0.5 * (y0 + y1) };
+          optCloseRgb = [rC, gC, bC];
         }
       }
+    }
+
+    // Pick largest vertically aligned column group (>= 6 stacked tabs = Options Game..Presets)
+    let optTabs = [];
+    for (const grp of tabGroups.values()) {
+      if (grp.length >= 6 && grp.length > optTabs.length) {
+        optTabs = grp;
+      }
+    }
+
+    // Sample active theme palette from live WASM panel/tabs/checkboxes
+    let theme = null;
+    if (optPanel && optTabs.length >= 6) {
+      const counts = new Map();
+      for (const t of optTabs) counts.set(t.key, (counts.get(t.key) || 0) + 1);
+      let tabRgb = optTabs[0].rgb, maxCnt = 0;
+      for (const t of optTabs) {
+        const c = counts.get(t.key);
+        if (c > maxCnt) { maxCnt = c; tabRgb = t.rgb; }
+      }
+      // Look for any checked green checkbox/slider & stroke border inside optPanel
+      let accentGreen = null;
+      let borderRgb = [17, 17, 17];
+      for (const [rs, re] of activeRanges) {
+        for (let i = rs; i < re; i++) {
+          const bi = instBase + 64 * i, fi = bi >> 2;
+          const k = u8[bi + 56] & 15, flags = u8[bi + 56] >> 4;
+          const x0 = f32[fi], y0 = f32[fi + 1], x1 = f32[fi + 2], y1 = f32[fi + 3];
+          if (x0 < optPanel.x0 - 3 || x1 > optPanel.x1 + 3 || y0 < optPanel.y0 - 3 || y1 > optPanel.y1 + 3) continue;
+          const rC = u8[bi + 48], gC = u8[bi + 49], bC = u8[bi + 50];
+          const rw = x1 - x0, rh = y1 - y0;
+          if (k === 3 && (flags & 1) !== 0 && !accentGreen && gC > rC + 25 && gC > bC + 25 && rw >= 10 && rw <= 160 && rh >= 8 && rh <= 28) {
+            accentGreen = [rC, gC, bC];
+          }
+          if (k === 3 && (flags & 2) !== 0 && Math.abs(x0 - optTabs[0].x0) < 3 && Math.abs(x1 - optTabs[0].x1) < 3) {
+            borderRgb = [rC, gC, bC];
+          }
+        }
+      }
+      const lum = 0.299 * optPanelRgb[0] + 0.587 * optPanelRgb[1] + 0.114 * optPanelRgb[2];
+      const toCss = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
+      theme = {
+        panelBg: toCss(optPanelRgb),
+        tabBg: toCss(tabRgb),
+        border: toCss(borderRgb),
+        accent: accentGreen ? toCss(accentGreen) : (lum < 128 ? '#18c918' : '#8abc3f'),
+        closeRed: optCloseRgb ? toCss(optCloseRgb) : '#e03e41',
+        textCol: lum > 210 ? '#18181a' : '#ffffff',
+        isDark: lum < 128
+      };
+      MOD._lastTheme = theme;
     }
 
     let ui = {
@@ -799,7 +857,7 @@ void main() {
       optPanel,
       optTabs,
       optClose,
-      leftEdge: null,
+      theme: theme || MOD._lastTheme || null,
       desertTab: null
     };
 
@@ -821,23 +879,6 @@ void main() {
           tabsTopY0: first.y0,
           tabsBotY1: last.y1
         };
-      }
-    } else {
-      if (greenTabs.length > 0) {
-        greenTabs.sort((a, b) => a.y0 - b.y0);
-        const top = greenTabs[0];
-        const bot = greenTabs[greenTabs.length - 1];
-        const gap = greenTabs.length > 1 ? Math.max(2, greenTabs[1].y0 - greenTabs[0].y1) : Math.round(top.rh * 0.21);
-        ui.leftEdge = {
-          x0: bot.x0,
-          y0: bot.y1 + gap,
-          x1: bot.x1,
-          y1: bot.y1 + gap + bot.rh
-        };
-      } else {
-        // Fallback position matching standard DPR-scaled Options [>] button
-        const sc = Math.max(0.75, Math.min(2.5, H / 720));
-        ui.leftEdge = { x0: -1, y0: 15.7 * sc, x1: 81 * sc, y1: 37.7 * sc };
       }
     }
     MOD.detectedUI = ui;
