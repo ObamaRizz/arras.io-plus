@@ -593,25 +593,29 @@
 
     async _processClient(data, packetIndex) {
       if (!this._proto || this._keyFailed) { super.send(data); return; }
-      const u8 = new Uint8Array(data);
-      const dec = this._proto.decrypt(u8.subarray(0, -6), packetIndex);
-      const arr = this._proto.decode(dec);
-      if (arr[0] === 'k') {
-        state.zoomScale = 1.0;
-        state.alive = false;
-      } else if (arr[0] === 's') {
-        state.alive = true;
+      try {
+        const u8 = new Uint8Array(data);
+        const dec = this._proto.decrypt(u8.subarray(0, -6), packetIndex);
+        const arr = this._proto.decode(dec);
+        if (arr[0] === 'k') {
+          state.zoomScale = 1.0;
+          state.alive = false;
+        } else if (arr[0] === 's') {
+          state.alive = true;
+        }
+        const external = await window.arras.client.emit(arr[0], arr);
+        if (external === false) return;
+        const fakeIdx = this._fakeClientIdx++;
+        let outData = data;
+        if (Array.isArray(external)) {
+          outData = await this._proto.encrypt(this._proto.encode(external), fakeIdx);
+        } else if (fakeIdx !== packetIndex) {
+          outData = await this._proto.encrypt(dec, fakeIdx);
+        }
+        super.send(outData);
+      } catch {
+        super.send(data);
       }
-      const external = await window.arras.client.emit(arr[0], arr);
-      if (external === false) return;
-      const fakeIdx = this._fakeClientIdx++;
-      let outData = data;
-      if (Array.isArray(external)) {
-        outData = await this._proto.encrypt(this._proto.encode(external), fakeIdx);
-      } else if (fakeIdx !== packetIndex) {
-        outData = await this._proto.encrypt(dec, fakeIdx);
-      }
-      super.send(outData);
     }
 
     async _processServer(data, packetIndex) {
@@ -619,21 +623,28 @@
         if (this._msgListener) this._msgListener({ data });
         return;
       }
-      const u8 = new Uint8Array(data);
-      const dec = this._proto.decrypt(u8.subarray(0, -6), packetIndex);
-      const arr = this._proto.decode(dec);
-      const internalMod = handleServerDecoded(arr);
-      const external = await window.arras.server.emit(arr[0], internalMod || arr);
-      if (external === false) return;
-      const finalArr = Array.isArray(external) ? external : internalMod;
-      const fakeIdx = this._fakeServerIdx++;
-      let outData = data;
-      if (finalArr) {
-        outData = await this._proto.encrypt(this._proto.encode(finalArr), fakeIdx);
-      } else if (fakeIdx !== packetIndex) {
-        outData = await this._proto.encrypt(dec, fakeIdx);
+      try {
+        const u8 = new Uint8Array(data);
+        const dec = this._proto.decrypt(u8.subarray(0, -6), packetIndex);
+        const arr = this._proto.decode(dec);
+        let internalMod = null;
+        try {
+          internalMod = handleServerDecoded(arr);
+        } catch {}
+        const external = await window.arras.server.emit(arr[0], internalMod || arr);
+        if (external === false) return;
+        const finalArr = Array.isArray(external) ? external : internalMod;
+        const fakeIdx = this._fakeServerIdx++;
+        let outData = data;
+        if (finalArr) {
+          outData = await this._proto.encrypt(this._proto.encode(finalArr), fakeIdx);
+        } else if (fakeIdx !== packetIndex) {
+          outData = await this._proto.encrypt(dec, fakeIdx);
+        }
+        if (this._msgListener) this._msgListener({ data: outData });
+      } catch {
+        if (this._msgListener) this._msgListener({ data });
       }
-      if (this._msgListener) this._msgListener({ data: outData });
     }
 
     async send(data) {

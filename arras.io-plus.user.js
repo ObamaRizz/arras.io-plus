@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         arras.io+ (Aim Line & Red Dead Ends Restored)
 // @namespace    https://github.com/ObamaRizz/arras.io-plus
-// @version      2.0.12
+// @version      2.0.13
 // @description  Loads arras.io+ at arras.io/+ with native Aim Line and Red Dead Ends highlight
 // @author       vahe, ObamaRizz
 // @icon         https://raw.githubusercontent.com/ObamaRizz/arras.io-plus/main/icon.png

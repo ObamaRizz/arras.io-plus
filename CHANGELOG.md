@@ -1,3 +1,8 @@
+# Update [2026-11-29] (v2.0.13)
+- Fixed critical WebGL2 VAO and `ARRAY_BUFFER` state corruption that broke canvas rendering (whole red screen & missing side menu) even when mod toggles were off.
+- Restricted world wall/entity shader tagging strictly to active world draw commands when a world camera is present, protecting native `Options`, `Saves`, `Replays`, and `HUD` side menus.
+- Replaced the DOM HTML popup with a native WebGL2-rendered UI integrated directly into the green-arrow side tabs (`Desert >`) and inside the `Options` side menu (`Desert RTX` tab below `Presets`).
+
 # Update [2026-11-28] (v2.0.12)
 - Upgraded client base back to latest upstream `v2.0.10` WASM (keeping Spytab Mode, Extrapolation, Notifications HUD, US East fix, Save Clip/Rebuild).
 - Added WebGL2 Desert 2.5D Canyon RTX renderer (`src/desert-rtx-gl.js`): world-pinned dunes, canyon strata ridges, oasis pools, cacti, drifting cloud shadows, 2.5D perspective sandstone mesa walls with seamless joints, 3D metallic tanks & cylindrical barrels, and soaring desert birds with shadows.

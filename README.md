@@ -30,4 +30,4 @@ node scripts/build.mjs
 Source modules live under [src/](src/):
 - `src/protocol-fov.js` — ChaCha20 WebSocket packet hook, FOV wheel zoom, removed-entity preservation, and Labyrinth `"R"`/dynamic dead-end solver.
 - `src/desert-rtx-gl.js` — WebGL2 `We` shader upgrade and `Ro` multi-pass renderer (desert floor, floor dead-ends, 2.5D mesas, birds, FOV box, aim line, minimap dead-ends).
-- `src/mod-ui.js` — Settings drawer UI, sliders, toast notifications, and hotkeys.
+- `src/mod-ui.js` — Native WebGL2-rendered `Desert >` green-arrow side tab & integrated `Desert RTX` tab inside `Options`, sliders, and hotkeys.
